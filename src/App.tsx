@@ -88,6 +88,7 @@ function App() {
 
   // Look = ahile lagayeko sabai makeup ko settings, eutai box ma
   const lookRef = useRef({
+
     contourColor: contourShade,
     contourIntensity,
     highlightColor: highlightShade,
@@ -103,6 +104,7 @@ function App() {
     lipIntensity: intensity,
     hairColor: hairShade,
     hairIntensity,
+    shape: faceShape ?? 'oval',
   })
 
   useEffect(() => {
@@ -122,6 +124,7 @@ function App() {
       lipIntensity: intensity,
       hairColor: hairShade,
       hairIntensity,
+      shape: faceShape ?? 'oval',
     }
   }, [
     contourShade, contourIntensity,
@@ -130,7 +133,7 @@ function App() {
     eyeShade, eyeIntensity,
     linerShade, linerIntensity, linerWing,
     shade, intensity,
-    hairShade, hairIntensity,
+    hairShade, hairIntensity, faceShape,
   ])
 
   // ===== Camera + models + detection loop (page khulda ekchoti) =====
@@ -313,21 +316,21 @@ function App() {
             // 2. Contour (shadow)
             if (look.contourColor) {
               cctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintContourMask(cctx, face, W, H, look.contourColor)
+              for (const face of faces) paintContourMask(cctx, face, W, H, look.contourColor, look.shape)
               applyContour(ctx, contourLayer, look.contourIntensity)
             }
 
             // 3. Blush
             if (look.blushColor) {
               bctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintBlushMask(bctx, face, W, H, look.blushColor)
+              for (const face of faces) paintBlushMask(bctx, face, W, H, look.blushColor, look.shape)
               applyBlush(ctx, blushLayer, look.blushIntensity)
             }
 
             // 4. Highlight (light), blush ko mathi
             if (look.highlightColor) {
               gctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintHighlightMask(gctx, face, W, H, look.highlightColor)
+              for (const face of faces) paintHighlightMask(gctx, face, W, H, look.highlightColor, look.shape)
               applyHighlight(ctx, highlightLayer, look.highlightIntensity)
             }
 
