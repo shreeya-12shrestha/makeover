@@ -3,7 +3,12 @@ import type { Depth, Undertone } from './tone'
 type Shade = { name: string; color: string }
 type DepthGroup = 'fair' | 'medium' | 'deep'
 type Palette = { lips: Shade[]; blush: Shade[]; eyeshadow: Shade[] }
-export type Recommendation = Palette & { eyeliner: Shade[]; reason: string }// Undertone + depth anusar shades ko table
+export type Recommendation = Palette & {
+  eyeliner: Shade[]
+  contour: Shade[]
+  highlight: Shade[]
+  reason: string
+}// Undertone + depth anusar shades ko table
 const PALETTES: Record<Undertone, Record<DepthGroup, Palette>> = {
   warm: {
     fair: {
@@ -173,6 +178,39 @@ const EYELINERS: Record<DepthGroup, Shade[]> = {
     { name: 'Navy', color: '#1b2440' },
   ],
 }
+// Contour: chhala bhanda 2-3 shade gadha, tesaile depth anusar
+const CONTOURS: Record<DepthGroup, Shade[]> = {
+  fair: [
+    { name: 'Light', color: '#8a6a58' },
+    { name: 'Medium', color: '#6b4a3a' },
+  ],
+  medium: [
+    { name: 'Medium', color: '#6b4a3a' },
+    { name: 'Light', color: '#8a6a58' },
+    { name: 'Deep', color: '#4a3026' },
+  ],
+  deep: [
+    { name: 'Deep', color: '#4a3026' },
+    { name: 'Medium', color: '#6b4a3a' },
+  ],
+}
+
+// Highlight: undertone anusar (warm lai sunaulo, cool lai pearl/rose)
+const HIGHLIGHTS: Record<Undertone, Shade[]> = {
+  warm: [
+    { name: 'Gold', color: '#f0c987' },
+    { name: 'Champagne', color: '#f6dfb8' },
+  ],
+  cool: [
+    { name: 'Pearl', color: '#fff4e8' },
+    { name: 'Rose Gold', color: '#f3c2b0' },
+  ],
+  neutral: [
+    { name: 'Champagne', color: '#f6dfb8' },
+    { name: 'Pearl', color: '#fff4e8' },
+    { name: 'Rose Gold', color: '#f3c2b0' },
+  ],
+}
 const REASONS: Record<Undertone, string> = {
   warm: 'Chhala ma sunaulo/pahelo tone cha. Coral, peach ra bronze jasta warm colours le natural glow dinchhan.',
   cool: 'Chhala ma gulaabi/raato tone cha. Berry, rose ra plum jasta cool colours le chhala lai fresh dekhaunchhan.',
@@ -190,6 +228,8 @@ export function recommendLook(depth: Depth, undertone: Undertone): Recommendatio
   return {
     ...PALETTES[undertone][group],
     eyeliner: EYELINERS[group],
+    contour: CONTOURS[group],
+    highlight: HIGHLIGHTS[undertone],
     reason: REASONS[undertone],
   }
 }
