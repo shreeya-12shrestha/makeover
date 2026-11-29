@@ -38,7 +38,7 @@ function App() {
   const [eyeShade, setEyeShade] = useState('')
   const [eyeIntensity, setEyeIntensity] = useState(0.5)
   const [linerShade, setLinerShade] = useState('')
-  const [linerIntensity, setLinerIntensity] = useState(0.85)
+  const [linerIntensity, setLinerIntensity] = useState(0.7)  
   const [linerWing, setLinerWing] = useState(false)
   const [hairShade, setHairShade] = useState('')
   const [hairIntensity, setHairIntensity] = useState(0.5)

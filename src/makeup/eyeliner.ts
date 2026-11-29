@@ -16,6 +16,21 @@ export const EYELINER_SHADES = [
   { name: 'Plum', color: '#3a1830' },
 ]
 
+type XY = { x: number; y: number }
+
+// Points haru bata smooth curve banaune (tukra-tukra ko jod nadekhine gari)
+function smoothPath(ctx: CanvasRenderingContext2D, pts: XY[]) {
+  ctx.beginPath()
+  ctx.moveTo(pts[0].x, pts[0].y)
+  for (let i = 1; i < pts.length - 1; i++) {
+    const midX = (pts[i].x + pts[i + 1].x) / 2
+    const midY = (pts[i].y + pts[i + 1].y) / 2
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY)
+  }
+  const last = pts[pts.length - 1]
+  ctx.lineTo(last.x, last.y)
+}
+
 export function paintEyelinerMask(
   lctx: CanvasRenderingContext2D,
   face: Point[],
@@ -26,12 +41,12 @@ export function paintEyelinerMask(
 ) {
   const px = (i: number) => ({ x: face[i].x * w, y: face[i].y * h })
 
-  // Line ko motai face ko size anusar (camera najik/tada jaanda milos)
+  // Line ko motai face ko size anusar
   const left = px(FACE_LEFT)
   const right = px(FACE_RIGHT)
-  const thickness = Math.hypot(right.x - left.x, right.y - left.y) * 0.008
+  const thickness = Math.hypot(right.x - left.x, right.y - left.y) * 0.005
 
-  // Face ko "mathi" direction: chin bata nidhar tira (tauko tedho bhaye pani milchha)
+  // Face ko "mathi" direction: chin bata nidhar tira
   const chin = px(CHIN)
   const top = px(FOREHEAD)
   const upLen = Math.hypot(top.x - chin.x, top.y - chin.y)
@@ -43,37 +58,44 @@ export function paintEyelinerMask(
   lctx.fillStyle = color
   lctx.lineCap = 'round'
   lctx.lineJoin = 'round'
-  lctx.filter = 'blur(0.6px)'
+  lctx.filter = 'blur(1.2px)'
 
   for (const line of [RIGHT_LASH_LINE, LEFT_LASH_LINE]) {
-    const pts = line.map(px)
+    // Line lai ali mathi (lid tira) sarne, aankha bhitra napasos bhanera
+    const pts = line.map(px).map((p) => ({
+      x: p.x + upX * thickness * 0.6,
+      y: p.y + upY * thickness * 0.6,
+    }))
+    const n = pts.length
 
-    // Bahira (suru) motoo, bhitra (antya) patlo
-    for (let i = 0; i < pts.length - 1; i++) {
-      const t = i / (pts.length - 1)
-      lctx.lineWidth = thickness * (1.6 - t)
-      lctx.beginPath()
-      lctx.moveTo(pts[i].x, pts[i].y)
-      lctx.lineTo(pts[i + 1].x, pts[i + 1].y)
-      lctx.stroke()
-    }
+    // Taper: pura line patlo, bahira ko 2/3 alik motoo, bahira ko 1/3 sabai bhanda motoo
+    lctx.lineWidth = thickness * 0.6
+    smoothPath(lctx, pts)
+    lctx.stroke()
+
+    lctx.lineWidth = thickness
+    smoothPath(lctx, pts.slice(0, Math.ceil(n * 0.66)))
+    lctx.stroke()
+
+    lctx.lineWidth = thickness * 1.3
+    smoothPath(lctx, pts.slice(0, Math.ceil(n * 0.33)))
+    lctx.stroke()
 
     if (wing) {
       // Aankha ko direction (bhitra bata bahira tira)
       const outer = pts[0]
-      const inner = pts[pts.length - 1]
+      const inner = pts[n - 1]
       const eyeLen = Math.hypot(outer.x - inner.x, outer.y - inner.y)
       const ux = (outer.x - inner.x) / eyeLen
       const uy = (outer.y - inner.y) / eyeLen
 
       // Wing ko tuppo: bahira tira ra ali mathi tira
-      const wingLen = eyeLen * 0.35
+      const wingLen = eyeLen * 0.3
       const tip = {
-        x: outer.x + ux * wingLen + upX * wingLen * 0.6,
-        y: outer.y + uy * wingLen + upY * wingLen * 0.6,
+        x: outer.x + ux * wingLen + upX * wingLen * 0.55,
+        y: outer.y + uy * wingLen + upY * wingLen * 0.55,
       }
 
-      // Tribhuj: parela ko euta point -> tuppo -> aankha ko kinara
       lctx.beginPath()
       lctx.moveTo(pts[2].x, pts[2].y)
       lctx.lineTo(tip.x, tip.y)

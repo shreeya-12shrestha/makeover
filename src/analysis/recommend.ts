@@ -3,8 +3,6 @@ import type { Depth, Undertone } from './tone'
 type Shade = { name: string; color: string }
 type DepthGroup = 'fair' | 'medium' | 'deep'
 type Palette = { lips: Shade[]; blush: Shade[]; eyeshadow: Shade[] }
-
-export type Recommendation = Palette & { reason: string }
 export type Recommendation = Palette & { eyeliner: Shade[]; reason: string }// Undertone + depth anusar shades ko table
 const PALETTES: Record<Undertone, Record<DepthGroup, Palette>> = {
   warm: {
