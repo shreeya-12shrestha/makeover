@@ -16,6 +16,12 @@ import { sampleSkinColor } from './analysis/skin'
 import { classifySkin } from './analysis/tone'
 import { recommendLook } from './analysis/recommend'
 import { measureRoomLight } from './analysis/light'
+import {
+  measureFace,
+  classifyFaceShape,
+  type FaceShape,
+  type FaceMeasure,
+} from './analysis/faceShape'
 import { ShadePicker } from './components/ShadePicker'
 import './App.css'
 
@@ -27,8 +33,27 @@ const MIN_FACE_FRAMES = 10 // yati frames ma pani face bhetiyena bhane result na
 const MIN_ROOM_LIGHT = 60 // room ko ujyalo (0-255) yo bhanda kam: andhyaro
 const MAX_ROOM_LIGHT = 210 // yo bhanda badi: dherai chamkilo
 
-type Scan = { framesLeft: number; r: number; g: number; b: number; count: number }
-const newScan = (frames = 0): Scan => ({ framesLeft: frames, r: 0, g: 0, b: 0, count: 0 })
+// Scan: 30 frames samma chhala ko colour ra face ko naap jodne
+type Scan = {
+  framesLeft: number
+  count: number
+  r: number
+  g: number
+  b: number
+  lengthRatio: number
+  jawRatio: number
+  foreheadJawRatio: number
+}
+const newScan = (frames = 0): Scan => ({
+  framesLeft: frames,
+  count: 0,
+  r: 0,
+  g: 0,
+  b: 0,
+  lengthRatio: 0,
+  jawRatio: 0,
+  foreheadJawRatio: 0,
+})
 
 function App() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -55,6 +80,8 @@ function App() {
 
   // ===== AI analysis =====
   const [skin, setSkin] = useState<RGB | null>(null)
+  const [faceShape, setFaceShape] = useState<FaceShape | null>(null)
+  const [faceMeasure, setFaceMeasure] = useState<FaceMeasure | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [notice, setNotice] = useState('')
   const analyzeRef = useRef<Scan>(newScan())
@@ -204,15 +231,26 @@ function App() {
             return
           }
 
+          // Chhala
           const measured = {
             r: Math.round(scan.r / scan.count),
             g: Math.round(scan.g / scan.count),
             b: Math.round(scan.b / scan.count),
           }
+
+          // Face shape
+          const measure: FaceMeasure = {
+            lengthRatio: scan.lengthRatio / scan.count,
+            jawRatio: scan.jawRatio / scan.count,
+            foreheadJawRatio: scan.foreheadJawRatio / scan.count,
+          }
+
           const info = classifySkin(measured)
           const rec = recommendLook(info.depth, info.undertone)
           setNotice('')
           setSkin(measured)
+          setFaceMeasure(measure)
+          setFaceShape(classifyFaceShape(measure))
           setContourShade(rec.contour[0].color)
           setHighlightShade(rec.highlight[0].color)
           setBlushShade(rec.blush[0].color)
@@ -235,7 +273,7 @@ function App() {
             // Camera ko frame
             ctx.drawImage(video, 0, 0, W, H)
 
-            // Analyze: makeup lagaunu aghi, 30 frames samma chhala napne
+            // Analyze: makeup lagaunu aghi, 30 frames samma chhala ra face napne
             const firstFace = faces[0]
             const scan = analyzeRef.current
             if (scan.framesLeft > 0) {
@@ -244,6 +282,10 @@ function App() {
                 scan.r += m.r
                 scan.g += m.g
                 scan.b += m.b
+                const fm = measureFace(firstFace, W, H)
+                scan.lengthRatio += fm.lengthRatio
+                scan.jawRatio += fm.jawRatio
+                scan.foreheadJawRatio += fm.foreheadJawRatio
                 scan.count++
               }
               scan.framesLeft--
@@ -372,6 +414,16 @@ function App() {
                 <div className="skin-numbers">
                   ITA {skinInfo.ita.toFixed(1)}° · Hue {skinInfo.hue.toFixed(1)}°
                 </div>
+                {faceShape && faceMeasure && (
+                  <>
+                    <div>Face shape: <b>{faceShape}</b></div>
+                    <div className="skin-numbers">
+                      L/W {faceMeasure.lengthRatio.toFixed(2)} · Jaw{' '}
+                      {faceMeasure.jawRatio.toFixed(2)} · F/J{' '}
+                      {faceMeasure.foreheadJawRatio.toFixed(2)}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
             <p className="skin-reason">{rec.reason}</p>
