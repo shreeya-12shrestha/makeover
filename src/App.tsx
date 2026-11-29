@@ -4,6 +4,12 @@ import { paintLipMask, applyLipstick } from './makeup/lips'
 import { paintBlushMask, applyBlush } from './makeup/blush'
 import { paintEyeshadowMask, applyEyeshadow } from './makeup/eyeshadow'
 import { paintEyelinerMask, applyEyeliner } from './makeup/eyeliner'
+import {
+  paintContourMask,
+  applyContour,
+  paintHighlightMask,
+  applyHighlight,
+} from './makeup/sculpt'
 import { HAIR_CATEGORY, HAIR_SHADES, paintHairMask, applyHairColor } from './makeup/hair'
 import { createLayer } from './makeup/layer'
 import { sampleSkinColor } from './analysis/skin'
@@ -31,15 +37,19 @@ function App() {
   const [error, setError] = useState<string | null>(null)
 
   // ===== Makeup settings (Analyze nagarunjel khali) =====
-  const [shade, setShade] = useState('')
-  const [intensity, setIntensity] = useState(0.6)
+  const [contourShade, setContourShade] = useState('')
+  const [contourIntensity, setContourIntensity] = useState(0.5)
+  const [highlightShade, setHighlightShade] = useState('')
+  const [highlightIntensity, setHighlightIntensity] = useState(0.5)
   const [blushShade, setBlushShade] = useState('')
   const [blushIntensity, setBlushIntensity] = useState(0.4)
   const [eyeShade, setEyeShade] = useState('')
   const [eyeIntensity, setEyeIntensity] = useState(0.5)
   const [linerShade, setLinerShade] = useState('')
-  const [linerIntensity, setLinerIntensity] = useState(0.7)  
+  const [linerIntensity, setLinerIntensity] = useState(0.7)
   const [linerWing, setLinerWing] = useState(false)
+  const [shade, setShade] = useState('')
+  const [intensity, setIntensity] = useState(0.6)
   const [hairShade, setHairShade] = useState('')
   const [hairIntensity, setHairIntensity] = useState(0.5)
 
@@ -51,8 +61,10 @@ function App() {
 
   // Look = ahile lagayeko sabai makeup ko settings, eutai box ma
   const lookRef = useRef({
-    lipColor: shade,
-    lipIntensity: intensity,
+    contourColor: contourShade,
+    contourIntensity,
+    highlightColor: highlightShade,
+    highlightIntensity,
     blushColor: blushShade,
     blushIntensity,
     eyeColor: eyeShade,
@@ -60,14 +72,18 @@ function App() {
     linerColor: linerShade,
     linerIntensity,
     linerWing,
+    lipColor: shade,
+    lipIntensity: intensity,
     hairColor: hairShade,
     hairIntensity,
   })
 
   useEffect(() => {
     lookRef.current = {
-      lipColor: shade,
-      lipIntensity: intensity,
+      contourColor: contourShade,
+      contourIntensity,
+      highlightColor: highlightShade,
+      highlightIntensity,
       blushColor: blushShade,
       blushIntensity,
       eyeColor: eyeShade,
@@ -75,14 +91,18 @@ function App() {
       linerColor: linerShade,
       linerIntensity,
       linerWing,
+      lipColor: shade,
+      lipIntensity: intensity,
       hairColor: hairShade,
       hairIntensity,
     }
   }, [
-    shade, intensity,
+    contourShade, contourIntensity,
+    highlightShade, highlightIntensity,
     blushShade, blushIntensity,
     eyeShade, eyeIntensity,
     linerShade, linerIntensity, linerWing,
+    shade, intensity,
     hairShade, hairIntensity,
   ])
 
@@ -153,11 +173,15 @@ function App() {
         if (!ctx) return
 
         // Har makeup ko lagi screen ma nadekhine chuttai layer
-        const { canvas: lipLayer, ctx: lctx } = createLayer(canvas.width, canvas.height)
-        const { canvas: blushLayer, ctx: bctx } = createLayer(canvas.width, canvas.height)
-        const { canvas: eyeLayer, ctx: ectx } = createLayer(canvas.width, canvas.height)
-        const { canvas: linerLayer, ctx: nctx } = createLayer(canvas.width, canvas.height)
-        const { canvas: hairLayer, ctx: hctx } = createLayer(canvas.width, canvas.height)
+        const W = canvas.width
+        const H = canvas.height
+        const { canvas: contourLayer, ctx: cctx } = createLayer(W, H)
+        const { canvas: highlightLayer, ctx: gctx } = createLayer(W, H)
+        const { canvas: blushLayer, ctx: bctx } = createLayer(W, H)
+        const { canvas: eyeLayer, ctx: ectx } = createLayer(W, H)
+        const { canvas: linerLayer, ctx: nctx } = createLayer(W, H)
+        const { canvas: lipLayer, ctx: lctx } = createLayer(W, H)
+        const { canvas: hairLayer, ctx: hctx } = createLayer(W, H)
         // Room ko light napne sano layer (sano bhaye pugcha, chito huncha)
         const { ctx: tctx } = createLayer(32, 24)
 
@@ -189,10 +213,12 @@ function App() {
           const rec = recommendLook(info.depth, info.undertone)
           setNotice('')
           setSkin(measured)
-          setShade(rec.lips[0].color)
+          setContourShade(rec.contour[0].color)
+          setHighlightShade(rec.highlight[0].color)
           setBlushShade(rec.blush[0].color)
           setEyeShade(rec.eyeshadow[0].color)
           setLinerShade(rec.eyeliner[0].color)
+          setShade(rec.lips[0].color)
         }
 
         setStatus('')
@@ -204,16 +230,17 @@ function App() {
           if (video.currentTime !== lastTime) {
             lastTime = video.currentTime
             const result = lm.detectForVideo(video, performance.now())
+            const faces = result.faceLandmarks
 
             // Camera ko frame
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+            ctx.drawImage(video, 0, 0, W, H)
 
             // Analyze: makeup lagaunu aghi, 30 frames samma chhala napne
-            const firstFace = result.faceLandmarks[0]
+            const firstFace = faces[0]
             const scan = analyzeRef.current
             if (scan.framesLeft > 0) {
               if (firstFace) {
-                const m = sampleSkinColor(ctx, firstFace, canvas.width, canvas.height)
+                const m = sampleSkinColor(ctx, firstFace, W, H)
                 scan.r += m.r
                 scan.g += m.g
                 scan.b += m.b
@@ -225,7 +252,7 @@ function App() {
 
             const look = lookRef.current
 
-            // Kapal: hair colour chhaneko bela matra segmentation chalaune
+            // 1. Kapal: hair colour chhaneko bela matra segmentation chalaune
             if (look.hairColor) {
               seg.segmentForVideo(video, performance.now(), (segResult) => {
                 const hairMask = segResult.confidenceMasks?.[HAIR_CATEGORY]
@@ -241,46 +268,47 @@ function App() {
               applyHairColor(ctx, hairLayer, look.hairIntensity)
             }
 
-            // Blush
+            // 2. Contour (shadow)
+            if (look.contourColor) {
+              cctx.clearRect(0, 0, W, H)
+              for (const face of faces) paintContourMask(cctx, face, W, H, look.contourColor)
+              applyContour(ctx, contourLayer, look.contourIntensity)
+            }
+
+            // 3. Blush
             if (look.blushColor) {
-              bctx.clearRect(0, 0, blushLayer.width, blushLayer.height)
-              for (const face of result.faceLandmarks) {
-                paintBlushMask(bctx, face, blushLayer.width, blushLayer.height, look.blushColor)
-              }
+              bctx.clearRect(0, 0, W, H)
+              for (const face of faces) paintBlushMask(bctx, face, W, H, look.blushColor)
               applyBlush(ctx, blushLayer, look.blushIntensity)
             }
 
-            // Eyeshadow
+            // 4. Highlight (light), blush ko mathi
+            if (look.highlightColor) {
+              gctx.clearRect(0, 0, W, H)
+              for (const face of faces) paintHighlightMask(gctx, face, W, H, look.highlightColor)
+              applyHighlight(ctx, highlightLayer, look.highlightIntensity)
+            }
+
+            // 5. Eyeshadow
             if (look.eyeColor) {
-              ectx.clearRect(0, 0, eyeLayer.width, eyeLayer.height)
-              for (const face of result.faceLandmarks) {
-                paintEyeshadowMask(ectx, face, eyeLayer.width, eyeLayer.height, look.eyeColor)
-              }
+              ectx.clearRect(0, 0, W, H)
+              for (const face of faces) paintEyeshadowMask(ectx, face, W, H, look.eyeColor)
               applyEyeshadow(ctx, eyeLayer, look.eyeIntensity)
             }
 
-            // Eyeliner (eyeshadow mathi, real makeup ko kram jastai)
+            // 6. Eyeliner
             if (look.linerColor) {
-              nctx.clearRect(0, 0, linerLayer.width, linerLayer.height)
-              for (const face of result.faceLandmarks) {
-                paintEyelinerMask(
-                  nctx,
-                  face,
-                  linerLayer.width,
-                  linerLayer.height,
-                  look.linerColor,
-                  look.linerWing,
-                )
+              nctx.clearRect(0, 0, W, H)
+              for (const face of faces) {
+                paintEyelinerMask(nctx, face, W, H, look.linerColor, look.linerWing)
               }
               applyEyeliner(ctx, linerLayer, look.linerIntensity)
             }
 
-            // Lipstick
+            // 7. Lipstick
             if (look.lipColor) {
-              lctx.clearRect(0, 0, lipLayer.width, lipLayer.height)
-              for (const face of result.faceLandmarks) {
-                paintLipMask(lctx, face, lipLayer.width, lipLayer.height, look.lipColor)
-              }
+              lctx.clearRect(0, 0, W, H)
+              for (const face of faces) paintLipMask(lctx, face, W, H, look.lipColor)
               applyLipstick(ctx, lipLayer, look.lipIntensity)
             }
           }
@@ -354,12 +382,21 @@ function App() {
       {rec && (
         <>
           <ShadePicker
-            title="Lipstick"
-            shades={rec.lips}
-            selected={shade}
-            onSelect={setShade}
-            intensity={intensity}
-            onIntensityChange={setIntensity}
+            title="Contour"
+            shades={rec.contour}
+            selected={contourShade}
+            onSelect={setContourShade}
+            intensity={contourIntensity}
+            onIntensityChange={setContourIntensity}
+          />
+
+          <ShadePicker
+            title="Highlight"
+            shades={rec.highlight}
+            selected={highlightShade}
+            onSelect={setHighlightShade}
+            intensity={highlightIntensity}
+            onIntensityChange={setHighlightIntensity}
           />
 
           <ShadePicker
@@ -396,6 +433,15 @@ function App() {
             />
             Winged eyeliner
           </label>
+
+          <ShadePicker
+            title="Lipstick"
+            shades={rec.lips}
+            selected={shade}
+            onSelect={setShade}
+            intensity={intensity}
+            onIntensityChange={setIntensity}
+          />
         </>
       )}
 
