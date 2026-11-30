@@ -17,6 +17,7 @@ import { HAIR_CATEGORY, paintHairMask, applyHairColor } from '../makeup/hair'
 
 // Ahile lagayeko sabai makeup ko settings
 export type Look = {
+  enabled: boolean // false bhaye makeup lagaudaina (before/after compare)
   shape: FaceShape
   contourColor: string
   contourIntensity: number
@@ -69,6 +70,7 @@ export function renderLook(
   look: Look,
   hair: { segmenter: ImageSegmenter; video: HTMLVideoElement },
 ) {
+  if (!look.enabled) return
   const W = ctx.canvas.width
   const H = ctx.canvas.height
 
