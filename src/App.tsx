@@ -8,8 +8,8 @@ import { summarizeScan, type Scan, type RGB } from './engine/scan'
 import type { Look } from './engine/renderLook'
 import { useMakeupEngine } from './engine/useMakeupEngine'
 import { ShadePicker } from './components/ShadePicker'
+import { AnalysisPanel } from './components/AnalysisPanel'
 import './App.css'
-
 // ===== Analysis settings (tune garna yaha matra pherne) =====
 const SCAN_FRAMES = 30 // kati frames ko average line (~1 second)
 const MIN_FACE_FRAMES = 10 // yati frames ma pani face bhetiyena bhane result nadine
@@ -125,63 +125,20 @@ function App() {
         <canvas ref={canvasRef} className="overlay" />
       </div>
 
-      <section className="controls">
-        <h2>AI Analysis</h2>
-        <button
-          className="analyze-btn"
-          disabled={analyzing}
-          onClick={() => {
-            startScan(SCAN_FRAMES)
-            setAnalyzing(true)
-            setNotice('')
-          }}
-        >
-          {analyzing ? 'Analyzing... sthir basa' : skin ? 'Analyze again' : 'Analyze my face'}
-        </button>
-
-        {notice && <p className="notice">{notice}</p>}
-
-        {skin && skinInfo && rec && (
-          <>
-            <div className="skin-result">
-              <span
-                className="skin-swatch"
-                style={{ background: `rgb(${skin.r}, ${skin.g}, ${skin.b})` }}
-              />
-              <div>
-                <div>Depth: <b>{skinInfo.depth}</b></div>
-                <div>Undertone: <b>{skinInfo.undertone}</b></div>
-                <div className="skin-numbers">
-                  ITA {skinInfo.ita.toFixed(1)}° · Hue {skinInfo.hue.toFixed(1)}°
-                </div>
-
-                {faceShape && faceMeasure && (
-                  <>
-                    <div>Face shape: <b>{faceShape}</b></div>
-                    <div className="skin-numbers">
-                      L/W {faceMeasure.lengthRatio.toFixed(2)} · Jaw{' '}
-                      {faceMeasure.jawRatio.toFixed(2)} · F/J{' '}
-                      {faceMeasure.foreheadJawRatio.toFixed(2)}
-                    </div>
-                  </>
-                )}
-
-                {lipMeasure && (
-                  <>
-                    <div>Lips: <b>{describeLips(lipOverline(lipMeasure))}</b></div>
-                    <div className="skin-numbers">
-                      Fullness {lipMeasure.fullness.toFixed(2)} · Up/Low{' '}
-                      {lipMeasure.upperLowerRatio.toFixed(2)} · Tilt{' '}
-                      {lipMeasure.asymmetry.toFixed(1)}°
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-            <p className="skin-reason">{rec.reason}</p>
-          </>
-        )}
-      </section>
+            <AnalysisPanel
+        analyzing={analyzing}
+        notice={notice}
+        skin={skin}
+        faceShape={faceShape}
+        faceMeasure={faceMeasure}
+        lipMeasure={lipMeasure}
+        reason={rec?.reason ?? null}
+        onAnalyze={() => {
+          startScan(SCAN_FRAMES)
+          setAnalyzing(true)
+          setNotice('')
+        }}
+      />
 
       {rec && (
         <>
