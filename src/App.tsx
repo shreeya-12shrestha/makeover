@@ -126,8 +126,18 @@ function App() {
         <video ref={videoRef} autoPlay playsInline muted className="camera" />
         <canvas ref={canvasRef} className="overlay" />
       </div>
-
-            <AnalysisPanel
+      {rec && (
+        <button
+          className="compare-btn"
+          onPointerDown={() => setShowBefore(true)}
+          onPointerUp={() => setShowBefore(false)}
+          onPointerLeave={() => setShowBefore(false)}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {showBefore ? 'Before: makeup bina' : 'Thichi rakha: before herna'}
+        </button>
+      )}
+      <AnalysisPanel
         analyzing={analyzing}
         notice={notice}
         skin={skin}
