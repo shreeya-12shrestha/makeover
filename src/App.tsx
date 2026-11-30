@@ -22,6 +22,12 @@ import {
   type FaceShape,
   type FaceMeasure,
 } from './analysis/faceShape'
+import {
+  measureLips,
+  lipOverline,
+  type LipMeasure,
+  type LipOverline,
+} from './analysis/lipShape'
 import { ShadePicker } from './components/ShadePicker'
 import './App.css'
 
@@ -33,7 +39,9 @@ const MIN_FACE_FRAMES = 10 // yati frames ma pani face bhetiyena bhane result na
 const MIN_ROOM_LIGHT = 60 // room ko ujyalo (0-255) yo bhanda kam: andhyaro
 const MAX_ROOM_LIGHT = 210 // yo bhanda badi: dherai chamkilo
 
-// Scan: 30 frames samma chhala ko colour ra face ko naap jodne
+const NO_OVERLINE: LipOverline = { upper: 0, lower: 0 }
+
+// Scan: 30 frames samma chhala, face ra oth ko naap jodne
 type Scan = {
   framesLeft: number
   count: number
@@ -43,6 +51,9 @@ type Scan = {
   lengthRatio: number
   jawRatio: number
   foreheadJawRatio: number
+  lipFullness: number
+  lipUpperLower: number
+  lipAsymmetry: number
 }
 const newScan = (frames = 0): Scan => ({
   framesLeft: frames,
@@ -53,7 +64,16 @@ const newScan = (frames = 0): Scan => ({
   lengthRatio: 0,
   jawRatio: 0,
   foreheadJawRatio: 0,
+  lipFullness: 0,
+  lipUpperLower: 0,
+  lipAsymmetry: 0,
 })
+
+function describeLips(o: LipOverline) {
+  if (o.upper > 0 && o.lower > 0) return 'patlo (dubai oth overline)'
+  if (o.upper > 0) return 'mathi ko oth patlo (mathi overline)'
+  return 'balanced'
+}
 
 function App() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -75,6 +95,8 @@ function App() {
   const [linerWing, setLinerWing] = useState(false)
   const [shade, setShade] = useState('')
   const [intensity, setIntensity] = useState(0.6)
+  const [lipLinerOn, setLipLinerOn] = useState(true)
+  const [overlineOn, setOverlineOn] = useState(true)
   const [hairShade, setHairShade] = useState('')
   const [hairIntensity, setHairIntensity] = useState(0.5)
 
@@ -82,13 +104,14 @@ function App() {
   const [skin, setSkin] = useState<RGB | null>(null)
   const [faceShape, setFaceShape] = useState<FaceShape | null>(null)
   const [faceMeasure, setFaceMeasure] = useState<FaceMeasure | null>(null)
+  const [lipMeasure, setLipMeasure] = useState<LipMeasure | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [notice, setNotice] = useState('')
   const analyzeRef = useRef<Scan>(newScan())
 
-  // Look = ahile lagayeko sabai makeup ko settings, eutai box ma
-  const lookRef = useRef({
-
+  // ===== Look: ahile lagayeko sabai makeup, loop le padhne =====
+  const look = {
+    shape: faceShape ?? 'oval',
     contourColor: contourShade,
     contourIntensity,
     highlightColor: highlightShade,
@@ -102,39 +125,15 @@ function App() {
     linerWing,
     lipColor: shade,
     lipIntensity: intensity,
+    lipOverline: overlineOn && lipMeasure ? lipOverline(lipMeasure) : NO_OVERLINE,
+    lipLiner: lipLinerOn,
     hairColor: hairShade,
     hairIntensity,
-    shape: faceShape ?? 'oval',
-  })
-
+  }
+  const lookRef = useRef(look)
   useEffect(() => {
-    lookRef.current = {
-      contourColor: contourShade,
-      contourIntensity,
-      highlightColor: highlightShade,
-      highlightIntensity,
-      blushColor: blushShade,
-      blushIntensity,
-      eyeColor: eyeShade,
-      eyeIntensity,
-      linerColor: linerShade,
-      linerIntensity,
-      linerWing,
-      lipColor: shade,
-      lipIntensity: intensity,
-      hairColor: hairShade,
-      hairIntensity,
-      shape: faceShape ?? 'oval',
-    }
-  }, [
-    contourShade, contourIntensity,
-    highlightShade, highlightIntensity,
-    blushShade, blushIntensity,
-    eyeShade, eyeIntensity,
-    linerShade, linerIntensity, linerWing,
-    shade, intensity,
-    hairShade, hairIntensity, faceShape,
-  ])
+    lookRef.current = look
+  })
 
   // ===== Camera + models + detection loop (page khulda ekchoti) =====
   useEffect(() => {
@@ -234,26 +233,30 @@ function App() {
             return
           }
 
-          // Chhala
+          const n = scan.count
           const measured = {
-            r: Math.round(scan.r / scan.count),
-            g: Math.round(scan.g / scan.count),
-            b: Math.round(scan.b / scan.count),
+            r: Math.round(scan.r / n),
+            g: Math.round(scan.g / n),
+            b: Math.round(scan.b / n),
           }
-
-          // Face shape
-          const measure: FaceMeasure = {
-            lengthRatio: scan.lengthRatio / scan.count,
-            jawRatio: scan.jawRatio / scan.count,
-            foreheadJawRatio: scan.foreheadJawRatio / scan.count,
+          const fMeasure: FaceMeasure = {
+            lengthRatio: scan.lengthRatio / n,
+            jawRatio: scan.jawRatio / n,
+            foreheadJawRatio: scan.foreheadJawRatio / n,
+          }
+          const lMeasure: LipMeasure = {
+            fullness: scan.lipFullness / n,
+            upperLowerRatio: scan.lipUpperLower / n,
+            asymmetry: scan.lipAsymmetry / n,
           }
 
           const info = classifySkin(measured)
           const rec = recommendLook(info.depth, info.undertone)
           setNotice('')
           setSkin(measured)
-          setFaceMeasure(measure)
-          setFaceShape(classifyFaceShape(measure))
+          setFaceMeasure(fMeasure)
+          setFaceShape(classifyFaceShape(fMeasure))
+          setLipMeasure(lMeasure)
           setContourShade(rec.contour[0].color)
           setHighlightShade(rec.highlight[0].color)
           setBlushShade(rec.blush[0].color)
@@ -276,7 +279,7 @@ function App() {
             // Camera ko frame
             ctx.drawImage(video, 0, 0, W, H)
 
-            // Analyze: makeup lagaunu aghi, 30 frames samma chhala ra face napne
+            // Analyze: makeup lagaunu aghi, 30 frames samma napne
             const firstFace = faces[0]
             const scan = analyzeRef.current
             if (scan.framesLeft > 0) {
@@ -289,16 +292,20 @@ function App() {
                 scan.lengthRatio += fm.lengthRatio
                 scan.jawRatio += fm.jawRatio
                 scan.foreheadJawRatio += fm.foreheadJawRatio
+                const lp = measureLips(firstFace, W, H)
+                scan.lipFullness += lp.fullness
+                scan.lipUpperLower += lp.upperLowerRatio
+                scan.lipAsymmetry += lp.asymmetry
                 scan.count++
               }
               scan.framesLeft--
               if (scan.framesLeft === 0) finishScan(scan)
             }
 
-            const look = lookRef.current
+            const lk = lookRef.current
 
             // 1. Kapal: hair colour chhaneko bela matra segmentation chalaune
-            if (look.hairColor) {
+            if (lk.hairColor) {
               seg.segmentForVideo(video, performance.now(), (segResult) => {
                 const hairMask = segResult.confidenceMasks?.[HAIR_CATEGORY]
                 if (!hairMask) return
@@ -307,54 +314,62 @@ function App() {
                   hairMask.getAsFloat32Array(),
                   hairMask.width,
                   hairMask.height,
-                  look.hairColor,
+                  lk.hairColor,
                 )
               })
-              applyHairColor(ctx, hairLayer, look.hairIntensity)
+              applyHairColor(ctx, hairLayer, lk.hairIntensity)
             }
 
             // 2. Contour (shadow)
-            if (look.contourColor) {
+            if (lk.contourColor) {
               cctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintContourMask(cctx, face, W, H, look.contourColor, look.shape)
-              applyContour(ctx, contourLayer, look.contourIntensity)
+              for (const face of faces) {
+                paintContourMask(cctx, face, W, H, lk.contourColor, lk.shape)
+              }
+              applyContour(ctx, contourLayer, lk.contourIntensity)
             }
 
             // 3. Blush
-            if (look.blushColor) {
+            if (lk.blushColor) {
               bctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintBlushMask(bctx, face, W, H, look.blushColor, look.shape)
-              applyBlush(ctx, blushLayer, look.blushIntensity)
+              for (const face of faces) {
+                paintBlushMask(bctx, face, W, H, lk.blushColor, lk.shape)
+              }
+              applyBlush(ctx, blushLayer, lk.blushIntensity)
             }
 
             // 4. Highlight (light), blush ko mathi
-            if (look.highlightColor) {
+            if (lk.highlightColor) {
               gctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintHighlightMask(gctx, face, W, H, look.highlightColor, look.shape)
-              applyHighlight(ctx, highlightLayer, look.highlightIntensity)
+              for (const face of faces) {
+                paintHighlightMask(gctx, face, W, H, lk.highlightColor, lk.shape)
+              }
+              applyHighlight(ctx, highlightLayer, lk.highlightIntensity)
             }
 
             // 5. Eyeshadow
-            if (look.eyeColor) {
+            if (lk.eyeColor) {
               ectx.clearRect(0, 0, W, H)
-              for (const face of faces) paintEyeshadowMask(ectx, face, W, H, look.eyeColor)
-              applyEyeshadow(ctx, eyeLayer, look.eyeIntensity)
+              for (const face of faces) paintEyeshadowMask(ectx, face, W, H, lk.eyeColor)
+              applyEyeshadow(ctx, eyeLayer, lk.eyeIntensity)
             }
 
             // 6. Eyeliner
-            if (look.linerColor) {
+            if (lk.linerColor) {
               nctx.clearRect(0, 0, W, H)
               for (const face of faces) {
-                paintEyelinerMask(nctx, face, W, H, look.linerColor, look.linerWing)
+                paintEyelinerMask(nctx, face, W, H, lk.linerColor, lk.linerWing)
               }
-              applyEyeliner(ctx, linerLayer, look.linerIntensity)
+              applyEyeliner(ctx, linerLayer, lk.linerIntensity)
             }
 
-            // 7. Lipstick
-            if (look.lipColor) {
+            // 7. Lipstick + lip liner + overline
+            if (lk.lipColor) {
               lctx.clearRect(0, 0, W, H)
-              for (const face of faces) paintLipMask(lctx, face, W, H, look.lipColor)
-              applyLipstick(ctx, lipLayer, look.lipIntensity)
+              for (const face of faces) {
+                paintLipMask(lctx, face, W, H, lk.lipColor, lk.lipOverline, lk.lipLiner)
+              }
+              applyLipstick(ctx, lipLayer, lk.lipIntensity)
             }
           }
           rafId = requestAnimationFrame(loop)
@@ -417,6 +432,7 @@ function App() {
                 <div className="skin-numbers">
                   ITA {skinInfo.ita.toFixed(1)}° · Hue {skinInfo.hue.toFixed(1)}°
                 </div>
+
                 {faceShape && faceMeasure && (
                   <>
                     <div>Face shape: <b>{faceShape}</b></div>
@@ -424,6 +440,17 @@ function App() {
                       L/W {faceMeasure.lengthRatio.toFixed(2)} · Jaw{' '}
                       {faceMeasure.jawRatio.toFixed(2)} · F/J{' '}
                       {faceMeasure.foreheadJawRatio.toFixed(2)}
+                    </div>
+                  </>
+                )}
+
+                {lipMeasure && (
+                  <>
+                    <div>Lips: <b>{describeLips(lipOverline(lipMeasure))}</b></div>
+                    <div className="skin-numbers">
+                      Fullness {lipMeasure.fullness.toFixed(2)} · Up/Low{' '}
+                      {lipMeasure.upperLowerRatio.toFixed(2)} · Tilt{' '}
+                      {lipMeasure.asymmetry.toFixed(1)}°
                     </div>
                   </>
                 )}
@@ -497,6 +524,22 @@ function App() {
             intensity={intensity}
             onIntensityChange={setIntensity}
           />
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={lipLinerOn}
+              onChange={(e) => setLipLinerOn(e.target.checked)}
+            />
+            Lip liner
+          </label>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={overlineOn}
+              onChange={(e) => setOverlineOn(e.target.checked)}
+            />
+            AI overline (oth ko shape milaune)
+          </label>
         </>
       )}
 
