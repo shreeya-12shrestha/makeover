@@ -95,3 +95,19 @@
     font-size: 14px;
     cursor: pointer;
 }
+
+.compare-btn {
+    padding: 8px 18px;
+    border: 1px solid #555;
+    border-radius: 999px;
+    background: transparent;
+    color: #eee;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+}
+
+.compare-btn:active {
+    background: #333;
+}

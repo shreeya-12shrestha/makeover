@@ -51,9 +51,11 @@ function App() {
   const [lipMeasure, setLipMeasure] = useState<LipMeasure | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [notice, setNotice] = useState('')
+  const [showBefore, setShowBefore] = useState(false)
 
   // ===== Look: ahile lagayeko sabai makeup =====
   const look: Look = {
+    enabled: !showBefore,
     shape: faceShape ?? 'oval',
     contourColor: contourShade,
     contourIntensity,
