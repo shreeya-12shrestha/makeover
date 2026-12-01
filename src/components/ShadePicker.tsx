@@ -24,12 +24,15 @@ export function ShadePicker({
         {shades.map((s) => (
           <button
             key={s.name}
-            title={s.name}
             className={`shade ${selected === s.color ? 'active' : ''}`}
-            style={{ background: s.color || 'transparent' }}
+            aria-pressed={selected === s.color}
             onClick={() => onSelect(s.color)}
           >
-            {s.color ? '' : 'None'}
+            <span
+              className={`shade-swatch ${s.color ? '' : 'none'}`}
+              style={s.color ? { background: s.color } : undefined}
+            />
+            <span className="shade-name">{s.name}</span>
           </button>
         ))}
       </div>
