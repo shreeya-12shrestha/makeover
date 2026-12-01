@@ -10,6 +10,7 @@ import { useMakeupEngine } from './engine/useMakeupEngine'
 import { ShadePicker } from './components/ShadePicker'
 import { AnalysisPanel } from './components/AnalysisPanel'
 import './App.css'
+
 // ===== Analysis settings (tune garna yaha matra pherne) =====
 const SCAN_FRAMES = 30 // kati frames ko average line (~1 second)
 const MIN_FACE_FRAMES = 10 // yati frames ma pani face bhetiyena bhane result nadine
@@ -18,11 +19,13 @@ const MAX_ROOM_LIGHT = 210 // yo bhanda badi: dherai chamkilo
 
 const NO_OVERLINE: LipOverline = { upper: 0, lower: 0 }
 
-function describeLips(o: LipOverline) {
-  if (o.upper > 0 && o.lower > 0) return 'patlo (dubai oth overline)'
-  if (o.upper > 0) return 'mathi ko oth patlo (mathi overline)'
-  return 'balanced'
-}
+type Tab = 'face' | 'eyes' | 'lips' | 'hair'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'face', label: 'Face' },
+  { id: 'eyes', label: 'Eyes' },
+  { id: 'lips', label: 'Lips' },
+  { id: 'hair', label: 'Hair' },
+]
 
 function App() {
   // ===== Makeup settings (Analyze nagarunjel khali) =====
@@ -51,7 +54,10 @@ function App() {
   const [lipMeasure, setLipMeasure] = useState<LipMeasure | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
   const [notice, setNotice] = useState('')
+
+  // ===== UI state =====
   const [showBefore, setShowBefore] = useState(false)
+  const [tab, setTab] = useState<Tab>('face')
 
   // ===== Look: ahile lagayeko sabai makeup =====
   const look: Look = {
@@ -126,6 +132,7 @@ function App() {
         <video ref={videoRef} autoPlay playsInline muted className="camera" />
         <canvas ref={canvasRef} className="overlay" />
       </div>
+
       {rec && (
         <button
           className="compare-btn"
@@ -137,6 +144,7 @@ function App() {
           {showBefore ? 'Before: makeup bina' : 'Thichi rakha: before herna'}
         </button>
       )}
+
       <AnalysisPanel
         analyzing={analyzing}
         notice={notice}
@@ -153,95 +161,118 @@ function App() {
       />
 
       {rec && (
-        <>
-          <ShadePicker
-            title="Contour"
-            shades={rec.contour}
-            selected={contourShade}
-            onSelect={setContourShade}
-            intensity={contourIntensity}
-            onIntensityChange={setContourIntensity}
-          />
+        <section className="studio">
+          <nav className="tabs">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                className={`tab ${tab === t.id ? 'active' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
 
-          <ShadePicker
-            title="Highlight"
-            shades={rec.highlight}
-            selected={highlightShade}
-            onSelect={setHighlightShade}
-            intensity={highlightIntensity}
-            onIntensityChange={setHighlightIntensity}
-          />
+          {tab === 'face' && (
+            <>
+              <ShadePicker
+                title="Contour"
+                shades={rec.contour}
+                selected={contourShade}
+                onSelect={setContourShade}
+                intensity={contourIntensity}
+                onIntensityChange={setContourIntensity}
+              />
+              <ShadePicker
+                title="Highlight"
+                shades={rec.highlight}
+                selected={highlightShade}
+                onSelect={setHighlightShade}
+                intensity={highlightIntensity}
+                onIntensityChange={setHighlightIntensity}
+              />
+              <ShadePicker
+                title="Blush"
+                shades={rec.blush}
+                selected={blushShade}
+                onSelect={setBlushShade}
+                intensity={blushIntensity}
+                onIntensityChange={setBlushIntensity}
+              />
+            </>
+          )}
 
-          <ShadePicker
-            title="Blush"
-            shades={rec.blush}
-            selected={blushShade}
-            onSelect={setBlushShade}
-            intensity={blushIntensity}
-            onIntensityChange={setBlushIntensity}
-          />
+          {tab === 'eyes' && (
+            <>
+              <ShadePicker
+                title="Eyeshadow"
+                shades={rec.eyeshadow}
+                selected={eyeShade}
+                onSelect={setEyeShade}
+                intensity={eyeIntensity}
+                onIntensityChange={setEyeIntensity}
+              />
+              <ShadePicker
+                title="Eyeliner"
+                shades={rec.eyeliner}
+                selected={linerShade}
+                onSelect={setLinerShade}
+                intensity={linerIntensity}
+                onIntensityChange={setLinerIntensity}
+              />
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={linerWing}
+                  onChange={(e) => setLinerWing(e.target.checked)}
+                />
+                Winged eyeliner
+              </label>
+            </>
+          )}
 
-          <ShadePicker
-            title="Eyeshadow"
-            shades={rec.eyeshadow}
-            selected={eyeShade}
-            onSelect={setEyeShade}
-            intensity={eyeIntensity}
-            onIntensityChange={setEyeIntensity}
-          />
+          {tab === 'lips' && (
+            <>
+              <ShadePicker
+                title="Lipstick"
+                shades={rec.lips}
+                selected={shade}
+                onSelect={setShade}
+                intensity={intensity}
+                onIntensityChange={setIntensity}
+              />
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={lipLinerOn}
+                  onChange={(e) => setLipLinerOn(e.target.checked)}
+                />
+                Lip liner
+              </label>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={overlineOn}
+                  onChange={(e) => setOverlineOn(e.target.checked)}
+                />
+                AI overline (oth ko shape milaune)
+              </label>
+            </>
+          )}
 
-          <ShadePicker
-            title="Eyeliner"
-            shades={rec.eyeliner}
-            selected={linerShade}
-            onSelect={setLinerShade}
-            intensity={linerIntensity}
-            onIntensityChange={setLinerIntensity}
-          />
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={linerWing}
-              onChange={(e) => setLinerWing(e.target.checked)}
+          {tab === 'hair' && (
+            <ShadePicker
+              title="Hair colour (beta)"
+              shades={HAIR_SHADES}
+              selected={hairShade}
+              onSelect={setHairShade}
+              intensity={hairIntensity}
+              onIntensityChange={setHairIntensity}
             />
-            Winged eyeliner
-          </label>
-
-          <ShadePicker
-            title="Lipstick"
-            shades={rec.lips}
-            selected={shade}
-            onSelect={setShade}
-            intensity={intensity}
-            onIntensityChange={setIntensity}
-          />
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={lipLinerOn}
-              onChange={(e) => setLipLinerOn(e.target.checked)}
-            />
-            Lip liner
-          </label>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={overlineOn}
-              onChange={(e) => setOverlineOn(e.target.checked)}
-            />
-            AI overline (oth ko shape milaune)
-          </label>
-        </>
+          )}
+        </section>
       )}
-
-      <ShadePicker
-        title="Hair colour (beta)"
-        shades={HAIR_SHADES}
-        selected={hairShade}
-        onSelect={setHairShade}
-        intensity={hairIntensity}
-        onIntensityChange={setHairIntensity}
-      />
     </div>
   )
 }
