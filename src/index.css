@@ -1,111 +1,282 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+/* ===== Layout ===== */
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+.app {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+.app-header h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: -0.02em;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+.tagline {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--muted);
 }
 
-body {
-  margin: 0;
+.status {
+    margin: 8px 0 0;
+    color: var(--muted);
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+.error {
+    margin: 8px 0 0;
+    color: #ff6b6b;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+
+/* Phone: camera mathi atkiyera basne */
+
+.preview {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    background: var(--bg);
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+
+/* Laptop: camera baya, controls daya */
+
+@media (min-width: 900px) {
+    .app {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        grid-template-areas: 'header header' 'preview panel';
+        align-items: start;
+        gap: 24px;
+    }
+    .app-header {
+        grid-area: header;
+    }
+    .preview {
+        grid-area: preview;
+        top: 16px;
+    }
+    .panel {
+        grid-area: panel;
+    }
+}
+
+
+/* ===== Camera ===== */
+
+.stage {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #000;
+}
+
+.camera,
+.overlay {
+    display: block;
+    width: 100%;
+    transform: scaleX(-1);
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+}
+
+.compare-btn {
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+}
+
+.compare-btn:active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+
+/* ===== Cards ===== */
+
+.controls,
+.studio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+
+/* Studio bhitra ka ShadePicker haru card bhitra card nadekhiun */
+
+.studio .controls {
+    padding: 0;
+    background: transparent;
+}
+
+.controls h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+
+/* ===== AI Analysis ===== */
+
+.analyze-btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.analyze-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.notice {
+    max-width: 360px;
+    margin: 0;
+    font-size: 14px;
+    text-align: center;
+    color: var(--warn);
+}
+
+.skin-result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.skin-swatch {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--text);
+}
+
+.skin-numbers {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.skin-reason {
+    max-width: 380px;
+    margin: 0;
+    font-size: 14px;
+    text-align: center;
+    color: var(--muted);
+}
+
+
+/* ===== Tabs ===== */
+
+.tabs {
+    display: flex;
+    width: 100%;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surface-2);
+}
+
+.tab {
+    flex: 1;
+    padding: 8px 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tab.active {
+    background: var(--accent);
+    color: #fff;
+}
+
+
+/* ===== Shades ===== */
+
+.shades {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.shade {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.shade.active {
+    border-color: var(--text);
+    transform: scale(1.15);
+}
+
+.intensity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.intensity input {
+    width: 200px;
+    accent-color: var(--accent);
+}
+
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.toggle input {
+    accent-color: var(--accent);
 }
