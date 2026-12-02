@@ -9,6 +9,7 @@ import type { Look } from './engine/renderLook'
 import { useMakeupEngine } from './engine/useMakeupEngine'
 import { ShadePicker } from './components/ShadePicker'
 import { AnalysisPanel } from './components/AnalysisPanel'
+import { saveSnapshot } from './engine/snapshot'
 import './App.css'
 
 // ===== Analysis settings (tune garna yaha matra pherne) =====
@@ -133,17 +134,27 @@ function App() {
         <canvas ref={canvasRef} className="overlay" />
       </div>
 
-      {rec && (
-        <button
-          className="compare-btn"
-          onPointerDown={() => setShowBefore(true)}
-          onPointerUp={() => setShowBefore(false)}
-          onPointerLeave={() => setShowBefore(false)}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          {showBefore ? 'Before: makeup bina' : 'Thichi rakha: before herna'}
-        </button>
-      )}
+              {rec && (
+          <div className="preview-actions">
+            <button
+              className="compare-btn"
+              onPointerDown={() => setShowBefore(true)}
+              onPointerUp={() => setShowBefore(false)}
+              onPointerLeave={() => setShowBefore(false)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {showBefore ? 'Before: makeup bina' : 'Thichi rakha: before herna'}
+            </button>
+            <button
+              className="compare-btn"
+              onClick={() => {
+                if (canvasRef.current) saveSnapshot(canvasRef.current)
+              }}
+            >
+              Save / Share
+            </button>
+          </div>
+        )}
 
       <AnalysisPanel
         analyzing={analyzing}
